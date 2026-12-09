@@ -1,4 +1,6 @@
+import { BlochSphere } from '@/components/visualizations/BlochSphere';
 import { EncryptionFlowDiagram } from '@/components/visualizations/EncryptionFlowDiagram';
+import { LatticeVisualizer } from '@/components/visualizations/LatticeVisualizer';
 import { MLKEMFlowDiagram } from '@/components/visualizations/MLKEMFlowDiagram';
 import { PublicPrivateKeyDiagram } from '@/components/visualizations/PublicPrivateKeyDiagram';
 import { QuantumVsClassicalDiagram } from '@/components/visualizations/QuantumVsClassicalDiagram';
@@ -76,27 +78,7 @@ export function TopicDiagram({ type }: { type: LessonDiagramType }) {
         </div>
       );
     case 'superposition':
-      return (
-        <div className="qsl-code-surface rounded-xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs">
-          <div className="rounded-lg border border-[var(--qsl-violet)]/40 bg-[var(--qsl-bg-surface)] p-3">
-            <div className="font-mono text-[var(--qsl-violet)]">UNMEASURED QUBIT</div>
-            <div className="mt-1 font-mono text-sm font-semibold text-[var(--qsl-text-primary)]">
-              |+⟩ = (|0⟩ + |1⟩) / √2
-            </div>
-          </div>
-          <div className="font-mono text-[var(--qsl-text-muted)] text-center">
-            ── Measure in Z Basis ──▶
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-lg border border-[var(--qsl-cyan)]/35 bg-[var(--qsl-bg-surface)] px-3 py-2 font-mono">
-              50% → |0⟩
-            </div>
-            <div className="rounded-lg border border-[var(--qsl-cyan)]/35 bg-[var(--qsl-bg-surface)] px-3 py-2 font-mono">
-              50% → |1⟩
-            </div>
-          </div>
-        </div>
-      );
+      return <BlochSphere compact />;
     case 'entanglement':
       return (
         <div className="qsl-code-surface rounded-xl p-4 space-y-2 text-xs">
@@ -119,6 +101,7 @@ export function TopicDiagram({ type }: { type: LessonDiagramType }) {
         </div>
       );
     case 'pqc-transition':
+      return <LatticeVisualizer />;
     case 'cybersecurity-evolution':
       return (
         <div className="qsl-code-surface rounded-xl p-4 grid gap-3 sm:grid-cols-3 text-xs">

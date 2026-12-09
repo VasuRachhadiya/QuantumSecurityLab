@@ -27,6 +27,7 @@ import { Button } from '@/components/common/Button';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { GlassCard } from '@/components/common/GlassCard';
 import { BB84ChannelDiagram } from '@/components/visualizations/BB84ChannelDiagram';
+import { BlochSphere } from '@/components/visualizations/BlochSphere';
 import { runBB84Simulation } from '@/simulations/bb84';
 import type { BB84SimulationResult } from '@/types/quantum';
 import { cn } from '@/utils/cn';
@@ -491,31 +492,47 @@ export function QuantumLab() {
           </h2>
 
           <div className="space-y-3 font-mono text-xs">
-            <div className="qsl-code-surface rounded-xl p-3 space-y-1">
-              <div className="text-[11px] uppercase text-[var(--qsl-text-muted)]">
-                Alice Sifted Bits ({visibleSifted.length})
+            <div className="qsl-code-surface rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between text-[11px] uppercase text-[var(--qsl-text-muted)]">
+                <span>Alice Sifted Bits ({visibleSifted.length})</span>
+                <span>Green = Kept · Amber = Public Check</span>
               </div>
-              <div className="break-all text-sm tracking-widest text-[var(--qsl-cyan)]">
-                {visibleSifted.length > 0
-                  ? visibleSifted.map((e) => e.aliceBit).join('')
-                  : 'Waiting for matching bases...'}
-              </div>
-            </div>
-
-            <div className="qsl-code-surface rounded-xl p-3 space-y-1">
-              <div className="text-[11px] uppercase text-[var(--qsl-text-muted)]">
-                Bob Sifted Bits ({visibleSifted.length})
-              </div>
-              <div className="flex flex-wrap gap-1 text-sm">
+              <div className="flex flex-wrap gap-1.5">
                 {visibleSifted.length > 0 ? (
                   visibleSifted.map((e) => (
                     <span
-                      key={e.index}
+                      key={`alice-${e.index}`}
+                      title={`Photon #${e.index + 1}: ${e.isCheckBit ? 'Public check bit' : 'Secret key bit'}`}
                       className={cn(
-                        'rounded px-1',
+                        'inline-flex h-6 w-6 items-center justify-center rounded-md border text-xs font-bold',
+                        e.isCheckBit
+                          ? 'border-[var(--qsl-amber)]/45 bg-[var(--qsl-amber)]/15 text-[var(--qsl-amber)]'
+                          : 'border-[var(--qsl-cyan)]/45 bg-[var(--qsl-cyan-soft)] text-[var(--qsl-cyan)]'
+                      )}
+                    >
+                      {e.aliceBit}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-[var(--qsl-text-muted)]">Waiting for matching bases...</span>
+                )}
+              </div>
+            </div>
+
+            <div className="qsl-code-surface rounded-xl p-3 space-y-2">
+              <div className="text-[11px] uppercase text-[var(--qsl-text-muted)]">
+                Bob Sifted Bits ({visibleSifted.length})
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {visibleSifted.length > 0 ? (
+                  visibleSifted.map((e) => (
+                    <span
+                      key={`bob-${e.index}`}
+                      className={cn(
+                        'inline-flex h-6 w-6 items-center justify-center rounded-md border text-xs font-bold',
                         e.bitError
-                          ? 'bg-[var(--qsl-rose)]/25 text-[var(--qsl-rose)] font-bold'
-                          : 'text-[var(--qsl-emerald)]'
+                          ? 'border-[var(--qsl-rose)]/60 bg-[var(--qsl-rose)]/20 text-[var(--qsl-rose)]'
+                          : 'border-[var(--qsl-emerald)]/45 bg-[var(--qsl-emerald)]/15 text-[var(--qsl-emerald)]'
                       )}
                     >
                       {e.bobMeasuredBit}
@@ -527,7 +544,7 @@ export function QuantumLab() {
               </div>
             </div>
 
-            <div className="qsl-code-surface rounded-xl p-3 space-y-1">
+            <div className="qsl-code-surface rounded-xl p-3 space-y-1.5">
               <div className="text-[11px] uppercase text-[var(--qsl-text-muted)]">
                 Final Key Bits (After Removing Public Check Sample)
               </div>
@@ -584,6 +601,9 @@ export function QuantumLab() {
           </div>
         </GlassCard>
       </div>
+
+      {/* Interactive Bloch Sphere Reference */}
+      <BlochSphere />
     </div>
   );
 }

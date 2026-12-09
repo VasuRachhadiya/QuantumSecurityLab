@@ -28,6 +28,7 @@ import { SecretField } from '@/components/common/SecretField';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { LatticeVisualizer } from '@/components/visualizations/LatticeVisualizer';
 import { MLKEMFlowDiagram } from '@/components/visualizations/MLKEMFlowDiagram';
+import { SecretBitGrid } from '@/components/visualizations/SecretBitGrid';
 import {
   decapsulateMlKem,
   encapsulateMlKem,
@@ -525,6 +526,22 @@ export function PQCLab() {
           <p role="alert" className="text-xs text-[var(--qsl-rose)]">
             {errorMsg}
           </p>
+        )}
+
+        {/* Dual Visual Bit-Matrix Fingerprint Comparison */}
+        {(encapResult || decapResult) && (
+          <div className="grid gap-4 md:grid-cols-2">
+            <SecretBitGrid
+              bytes={encapResult?.sharedSecret ?? null}
+              label="Bob Encapsulated Secret"
+              accent="cyan"
+            />
+            <SecretBitGrid
+              bytes={decapResult?.sharedSecret ?? null}
+              label="Alice Decapsulated Secret"
+              accent={secretsMatch === false ? 'rose' : 'emerald'}
+            />
+          </div>
         )}
       </GlassCard>
 

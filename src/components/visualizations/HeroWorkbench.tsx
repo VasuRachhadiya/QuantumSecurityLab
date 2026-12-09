@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { ArrowUpRight, CheckCircle2, Play, Radio, Shield, Terminal } from 'lucide-react';
+import { BlochSphere } from '@/components/visualizations/BlochSphere';
+import { SecretBitGrid } from '@/components/visualizations/SecretBitGrid';
 import {
   decapsulateMlKem,
   encapsulateMlKem,
@@ -12,12 +15,13 @@ import { runBB84Simulation } from '@/simulations/bb84';
 import { formatHexPreview } from '@/utils/encoding';
 import { cn } from '@/utils/cn';
 
-type BenchMode = 'mlkem' | 'bb84' | 'aes';
+type BenchMode = 'mlkem' | 'bb84' | 'aes' | 'bloch';
 
 interface MlKemSnapshot {
   durationMs: string;
   pkPreview: string;
   ctPreview: string;
+  sharedSecret: Uint8Array;
   matched: boolean;
 }
 
@@ -36,6 +40,13 @@ interface AesSnapshot {
   bytesOut: number;
 }
 
+const BENCH_TABS: Array<{ id: BenchMode; label: string }> = [
+  { id: 'mlkem', label: 'ML-KEM-768' },
+  { id: 'bloch', label: 'Qubit Bloch' },
+  { id: 'bb84', label: 'BB84 Sim' },
+  { id: 'aes', label: 'AES-256-GCM' },
+];
+
 export function HeroWorkbench() {
   const [mode, setMode] = useState<BenchMode>('mlkem');
 
@@ -49,6 +60,7 @@ export function HeroWorkbench() {
       durationMs: Math.max(0.1, t1 - t0).toFixed(2),
       pkPreview: formatHexPreview(kp.publicKey, 10),
       ctPreview: formatHexPreview(enc.ciphertext, 10),
+      sharedSecret: dec.sharedSecret,
       matched: verifySharedSecrets(enc.sharedSecret, dec.sharedSecret),
     };
   });
@@ -79,6 +91,7 @@ export function HeroWorkbench() {
       durationMs: Math.max(0.1, t1 - t0).toFixed(2),
       pkPreview: formatHexPreview(kp.publicKey, 10),
       ctPreview: formatHexPreview(enc.ciphertext, 10),
+      sharedSecret: dec.sharedSecret,
       matched: verifySharedSecrets(enc.sharedSecret, dec.sharedSecret),
     });
   };
@@ -111,23 +124,23 @@ export function HeroWorkbench() {
   };
 
   return (
-    <div className="qsl-glass relative overflow-hidden rounded-2xl border border-[var(--qsl-cyan)]/30 shadow-2xl">
-      {/* Calibration corner brackets */}
+    <div className="qsl-glass relative overflow-hidden rounded-2xl border border-[var(--qsl-cyan)]/35 shadow-2xl">
+      {/* Calibration Corner Brackets */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-[var(--qsl-cyan)]/70"
+        className="pointer-events-none absolute left-2 top-2 z-20 h-3 w-3 border-l-2 border-t-2 border-[var(--qsl-cyan)]/75"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-2 top-2 h-3 w-3 border-r-2 border-t-2 border-[var(--qsl-cyan)]/70"
+        className="pointer-events-none absolute right-2 top-2 z-20 h-3 w-3 border-r-2 border-t-2 border-[var(--qsl-cyan)]/75"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b-2 border-l-2 border-[var(--qsl-violet)]/70"
+        className="pointer-events-none absolute bottom-2 left-2 z-20 h-3 w-3 border-b-2 border-l-2 border-[var(--qsl-violet)]/75"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b-2 border-r-2 border-[var(--qsl-violet)]/70"
+        className="pointer-events-none absolute bottom-2 right-2 z-20 h-3 w-3 border-b-2 border-r-2 border-[var(--qsl-violet)]/75"
       />
 
       {/* Top Terminal Title Bar */}
@@ -138,19 +151,13 @@ export function HeroWorkbench() {
         </div>
         <div className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--qsl-emerald)]">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--qsl-emerald)]" aria-hidden="true" />
-          <span>LOCAL EXECUTION</span>
+          <span>CLIENT CRYPTO ENGINE</span>
         </div>
       </div>
 
-      {/* Mode Switcher */}
-      <div className="flex border-b border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)]/80 px-3 pt-2 gap-1">
-        {(
-          [
-            { id: 'mlkem', label: 'FIPS-203 ML-KEM' },
-            { id: 'bb84', label: 'BB84 QKD SIM' },
-            { id: 'aes', label: 'AES-256-GCM' },
-          ] as const
-        ).map((tab) => {
+      {/* Mode Switcher with Animated Pill */}
+      <div className="flex flex-wrap gap-1 border-b border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)]/85 px-3 py-2">
+        {BENCH_TABS.map((tab) => {
           const active = mode === tab.id;
           return (
             <button
@@ -163,107 +170,114 @@ export function HeroWorkbench() {
                 }
               }}
               className={cn(
-                'rounded-t-lg border-x border-t px-3 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer',
+                'relative rounded-lg px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer',
                 active
-                  ? 'border-[var(--qsl-border)] bg-[var(--qsl-bg-code)] text-[var(--qsl-cyan)]'
-                  : 'border-transparent text-[var(--qsl-text-muted)] hover:text-[var(--qsl-text-primary)]'
+                  ? 'text-[var(--qsl-cyan)]'
+                  : 'text-[var(--qsl-text-muted)] hover:text-[var(--qsl-text-primary)]'
               )}
             >
-              {tab.label}
+              {active && (
+                <motion.span
+                  layoutId="hero-bench-pill"
+                  className="absolute inset-0 rounded-lg border border-[var(--qsl-cyan)]/40 bg-[var(--qsl-cyan-soft)]"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Technical Geometry SVG Header + Live Readouts */}
-      <div className="p-4 sm:p-5 space-y-4 bg-[var(--qsl-bg-code)]/65">
-        <div className="relative overflow-hidden rounded-xl border border-[var(--qsl-border)] bg-[var(--qsl-bg-deep)] p-3.5">
-          <div className="flex items-center justify-between gap-4">
-            <svg
-              viewBox="0 0 180 110"
-              className="h-24 w-40 shrink-0"
-              role="img"
-              aria-label="Quantum phase and lattice geometry projection"
-            >
-              <defs>
-                <linearGradient id="qslRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#00D9FF" stopOpacity="0.9" />
-                  <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.9" />
-                </linearGradient>
-              </defs>
-              {/* Coordinate Grid Lines */}
-              <line x1="10" y1="55" x2="170" y2="55" stroke="#94A3B8" strokeOpacity="0.2" strokeDasharray="3 3" />
-              <line x1="90" y1="8" x2="90" y2="102" stroke="#94A3B8" strokeOpacity="0.2" strokeDasharray="3 3" />
-              {/* Phase Ellipses */}
-              <ellipse cx="90" cy="55" rx="52" ry="18" stroke="url(#qslRingGrad)" strokeWidth="1.4" fill="none" opacity="0.7" />
-              <ellipse
-                cx="90"
-                cy="55"
-                rx="52"
-                ry="18"
-                transform="rotate(55 90 55)"
-                stroke="#00D9FF"
-                strokeWidth="1.1"
-                fill="none"
-                opacity="0.45"
-              />
-              <ellipse
-                cx="90"
-                cy="55"
-                rx="52"
-                ry="18"
-                transform="rotate(-55 90 55)"
-                stroke="#8B5CF6"
-                strokeWidth="1.1"
-                fill="none"
-                opacity="0.45"
-              />
-              {/* Lattice Basis Vector */}
-              <line x1="90" y1="55" x2="128" y2="29" stroke="#00D9FF" strokeWidth="2" />
-              <circle cx="128" cy="29" r="3.5" fill="#00D9FF" />
-              <line x1="90" y1="55" x2="58" y2="33" stroke="#8B5CF6" strokeWidth="1.8" />
-              <circle cx="58" cy="33" r="3" fill="#8B5CF6" />
-              <circle cx="90" cy="55" r="3" fill="#F8FAFC" />
-            </svg>
+      {/* Console Body */}
+      <div className="p-4 sm:p-5 space-y-4 bg-[var(--qsl-bg-code)]/70">
+        {mode === 'bloch' ? (
+          <BlochSphere compact />
+        ) : (
+          <div className="relative overflow-hidden rounded-xl border border-[var(--qsl-border)] bg-[var(--qsl-bg-deep)] p-3.5">
+            <div className="flex items-center justify-between gap-4">
+              <svg
+                viewBox="0 0 180 110"
+                className="h-24 w-40 shrink-0"
+                role="img"
+                aria-label="Quantum phase and lattice geometry projection"
+              >
+                <defs>
+                  <linearGradient id="qslRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#00D9FF" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.9" />
+                  </linearGradient>
+                </defs>
+                <line x1="10" y1="55" x2="170" y2="55" stroke="#94A3B8" strokeOpacity="0.2" strokeDasharray="3 3" />
+                <line x1="90" y1="8" x2="90" y2="102" stroke="#94A3B8" strokeOpacity="0.2" strokeDasharray="3 3" />
+                <ellipse cx="90" cy="55" rx="52" ry="18" stroke="url(#qslRingGrad)" strokeWidth="1.5" fill="none" opacity="0.75" />
+                <ellipse
+                  cx="90"
+                  cy="55"
+                  rx="52"
+                  ry="18"
+                  transform="rotate(55 90 55)"
+                  stroke="#00D9FF"
+                  strokeWidth="1.1"
+                  fill="none"
+                  opacity="0.45"
+                />
+                <ellipse
+                  cx="90"
+                  cy="55"
+                  rx="52"
+                  ry="18"
+                  transform="rotate(-55 90 55)"
+                  stroke="#8B5CF6"
+                  strokeWidth="1.1"
+                  fill="none"
+                  opacity="0.45"
+                />
+                <line x1="90" y1="55" x2="128" y2="29" stroke="#00D9FF" strokeWidth="2" />
+                <circle cx="128" cy="29" r="3.5" fill="#00D9FF" />
+                <line x1="90" y1="55" x2="58" y2="33" stroke="#8B5CF6" strokeWidth="1.8" />
+                <circle cx="58" cy="33" r="3" fill="#8B5CF6" />
+                <circle cx="90" cy="55" r="3" fill="#F8FAFC" />
+              </svg>
 
-            <div className="min-w-0 flex-1 space-y-1.5 font-mono text-[11px]">
-              <div className="text-[10px] uppercase tracking-wider text-[var(--qsl-text-muted)]">
-                {mode === 'mlkem'
-                  ? 'Module-Lattice MLWE · Cat 3'
-                  : mode === 'bb84'
-                  ? 'Conjugate Bases (+ / ×)'
-                  : 'Authenticated AEAD Cipher'}
-              </div>
-              <div className="text-sm font-bold text-[var(--qsl-text-primary)]">
-                {mode === 'mlkem'
-                  ? 'ML-KEM-768 Handshake'
-                  : mode === 'bb84'
-                  ? 'BB84 Polarization Link'
-                  : 'AES-256-GCM Seal'}
-              </div>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="rounded border border-[var(--qsl-cyan)]/30 bg-[var(--qsl-cyan-soft)] px-1.5 py-0.5 text-[10px] text-[var(--qsl-cyan)]">
+              <div className="min-w-0 flex-1 space-y-1.5 font-mono text-[11px]">
+                <div className="text-[10px] uppercase tracking-wider text-[var(--qsl-text-muted)]">
                   {mode === 'mlkem'
-                    ? `${mlkemSnap.durationMs} ms`
+                    ? 'Module-Lattice MLWE · Cat 3'
                     : mode === 'bb84'
-                    ? `QBER ${bb84Snap.qberPercent}%`
-                    : `${aesSnap?.durationMs ?? '0.4'} ms`}
-                </span>
-                <span className="rounded border border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--qsl-text-secondary)]">
+                    ? 'Conjugate Bases (+ / ×)'
+                    : 'Authenticated AEAD Cipher'}
+                </div>
+                <div className="text-sm font-bold text-[var(--qsl-text-primary)]">
                   {mode === 'mlkem'
-                    ? '32B Secret'
+                    ? 'ML-KEM-768 Handshake'
                     : mode === 'bb84'
-                    ? `${bb84Snap.siftedLength} Sifted Bits`
-                    : '96-bit Unique IV'}
-                </span>
+                    ? 'BB84 Polarization Link'
+                    : 'AES-256-GCM Seal'}
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <span className="rounded border border-[var(--qsl-cyan)]/30 bg-[var(--qsl-cyan-soft)] px-1.5 py-0.5 text-[10px] text-[var(--qsl-cyan)]">
+                    {mode === 'mlkem'
+                      ? `${mlkemSnap.durationMs} ms`
+                      : mode === 'bb84'
+                      ? `QBER ${bb84Snap.qberPercent}%`
+                      : `${aesSnap?.durationMs ?? '0.4'} ms`}
+                  </span>
+                  <span className="rounded border border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--qsl-text-secondary)]">
+                    {mode === 'mlkem'
+                      ? '32B Secret'
+                      : mode === 'bb84'
+                      ? `${bb84Snap.siftedLength} Sifted Bits`
+                      : '96-bit Unique IV'}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Mode-Specific Live Telemetry Lines */}
         {mode === 'mlkem' && (
-          <div className="space-y-2.5 font-mono text-xs">
+          <div className="space-y-3 font-mono text-xs">
             <div className="rounded-lg border border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] p-2.5 space-y-1.5">
               <div className="flex justify-between text-[11px]">
                 <span className="text-[var(--qsl-text-muted)]">ek (1,184 B):</span>
@@ -281,6 +295,12 @@ export function HeroWorkbench() {
                 </span>
               </div>
             </div>
+
+            <SecretBitGrid
+              bytes={mlkemSnap.sharedSecret}
+              label="Derived Shared Secret"
+              accent="violet"
+            />
 
             <div className="flex items-center justify-between gap-2">
               <button

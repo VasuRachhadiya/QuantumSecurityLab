@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Filter, RotateCcw, Search } from 'lucide-react';
+import { Filter, LayoutGrid, RotateCcw, Search, Table } from 'lucide-react';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
@@ -59,6 +59,7 @@ export function Comparison() {
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [resilienceFilter, setResilienceFilter] = useState<ResilienceFilter>('All');
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
 
   useEffect(() => {
     const qParam = searchParams.get('q');
@@ -212,71 +213,144 @@ export function Comparison() {
         </GlassCard>
       ) : (
         <div className="space-y-4">
-          <div className="text-xs font-medium text-[var(--qsl-text-muted)]">
-            Showing {filteredAlgorithms.length} of {ALGORITHM_COMPARISON_DATA.length} cryptographic
-            primitives
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-medium text-[var(--qsl-text-muted)]">
+              Showing {filteredAlgorithms.length} of {ALGORITHM_COMPARISON_DATA.length} cryptographic
+              primitives
+            </div>
+            <div className="inline-flex rounded-lg border border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer',
+                  viewMode === 'table'
+                    ? 'bg-[var(--qsl-cyan-soft)] text-[var(--qsl-cyan)]'
+                    : 'text-[var(--qsl-text-muted)]'
+                )}
+              >
+                <Table className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Matrix</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer',
+                  viewMode === 'cards'
+                    ? 'bg-[var(--qsl-cyan-soft)] text-[var(--qsl-cyan)]'
+                    : 'text-[var(--qsl-text-muted)]'
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Spec Cards</span>
+              </button>
+            </div>
           </div>
 
-          <GlassCard padding="none" className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[960px] text-left text-sm">
-                <thead className="border-b border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] text-xs uppercase tracking-wider text-[var(--qsl-text-muted)]">
-                  <tr>
-                    <th className="px-4 py-3.5">Algorithm &amp; Category</th>
-                    <th className="px-4 py-3.5">Primary Purpose</th>
-                    <th className="px-4 py-3.5">Key &amp; Output Characteristics</th>
-                    <th className="px-4 py-3.5">Quantum Threat Considerations</th>
-                    <th className="px-4 py-3.5">Typical Applications</th>
-                    <th className="px-4 py-3.5">Standardization</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--qsl-border)] align-top">
-                  {filteredAlgorithms.map((algo) => (
-                    <tr key={algo.id} className="hover:bg-[var(--qsl-bg-elevated)]/35 transition-colors">
-                      <td className="px-4 py-4 space-y-2 w-56">
-                        <div className="font-display text-base font-bold text-[var(--qsl-text-primary)]">
-                          {algo.name}
-                        </div>
-                        <div>
-                          <Badge tone="neutral">{algo.category}</Badge>
-                        </div>
-                        <div>
-                          <Badge tone={getStatusTone(algo.quantumStatus)}>{algo.quantumStatus}</Badge>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 text-xs leading-relaxed text-[var(--qsl-text-secondary)] w-60">
-                        {algo.primaryPurpose}
-                      </td>
-                      <td className="px-4 py-4 space-y-1.5 text-xs w-60">
-                        <div className="font-mono text-[var(--qsl-cyan)]">
-                          {algo.keySizeBitsOrBytes}
-                        </div>
-                        <div className="font-mono text-[11px] text-[var(--qsl-text-muted)]">
-                          {algo.outputOrOverhead}
-                        </div>
-                        <p className="leading-relaxed text-[var(--qsl-text-secondary)]">
-                          {algo.keyCharacteristics}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 text-xs leading-relaxed text-[var(--qsl-text-secondary)] w-64">
-                        {algo.quantumThreat}
-                      </td>
-                      <td className="px-4 py-4 text-xs text-[var(--qsl-text-secondary)] w-52">
-                        <ul className="list-disc pl-4 space-y-1">
-                          {algo.typicalApplications.map((app) => (
-                            <li key={app}>{app}</li>
-                          ))}
-                        </ul>
-                      </td>
-                      <td className="px-4 py-4 font-mono text-xs text-[var(--qsl-text-muted)] w-48">
-                        {algo.standardizationStatus}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {viewMode === 'cards' ? (
+            <div className="grid gap-5 md:grid-cols-2">
+              {filteredAlgorithms.map((algo) => (
+                <GlassCard
+                  key={algo.id}
+                  cornerMarks
+                  techLabel={algo.standardizationStatus}
+                  className="space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-lg font-bold text-[var(--qsl-text-primary)]">
+                        {algo.name}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        <Badge tone="neutral">{algo.category}</Badge>
+                        <Badge tone={getStatusTone(algo.quantumStatus)}>{algo.quantumStatus}</Badge>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--qsl-text-secondary)]">
+                    {algo.primaryPurpose}
+                  </p>
+                  <div className="rounded-xl border border-[var(--qsl-border)] bg-[var(--qsl-bg-code)] p-3 space-y-1 font-mono text-xs">
+                    <div className="text-[var(--qsl-cyan)]">{algo.keySizeBitsOrBytes}</div>
+                    <div className="text-[11px] text-[var(--qsl-text-muted)]">
+                      {algo.outputOrOverhead}
+                    </div>
+                  </div>
+                  <div className="text-xs leading-relaxed text-[var(--qsl-text-secondary)]">
+                    <strong className="text-[var(--qsl-text-primary)]">Quantum Threat: </strong>
+                    {algo.quantumThreat}
+                  </div>
+                </GlassCard>
+              ))}
             </div>
-          </GlassCard>
+          ) : (
+            <GlassCard padding="none" className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[960px] text-left text-sm">
+                  <thead className="border-b border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] text-xs uppercase tracking-wider text-[var(--qsl-text-muted)]">
+                    <tr>
+                      <th className="px-4 py-3.5">Algorithm &amp; Category</th>
+                      <th className="px-4 py-3.5">Primary Purpose</th>
+                      <th className="px-4 py-3.5">Key &amp; Output Characteristics</th>
+                      <th className="px-4 py-3.5">Quantum Threat Considerations</th>
+                      <th className="px-4 py-3.5">Typical Applications</th>
+                      <th className="px-4 py-3.5">Standardization</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--qsl-border)] align-top">
+                    {filteredAlgorithms.map((algo) => (
+                      <tr
+                        key={algo.id}
+                        className="hover:bg-[var(--qsl-bg-elevated)]/35 transition-colors"
+                      >
+                        <td className="px-4 py-4 space-y-2 w-56">
+                          <div className="font-display text-base font-bold text-[var(--qsl-text-primary)]">
+                            {algo.name}
+                          </div>
+                          <div>
+                            <Badge tone="neutral">{algo.category}</Badge>
+                          </div>
+                          <div>
+                            <Badge tone={getStatusTone(algo.quantumStatus)}>
+                              {algo.quantumStatus}
+                            </Badge>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 text-xs leading-relaxed text-[var(--qsl-text-secondary)] w-60">
+                          {algo.primaryPurpose}
+                        </td>
+                        <td className="px-4 py-4 space-y-1.5 text-xs w-60">
+                          <div className="font-mono text-[var(--qsl-cyan)]">
+                            {algo.keySizeBitsOrBytes}
+                          </div>
+                          <div className="font-mono text-[11px] text-[var(--qsl-text-muted)]">
+                            {algo.outputOrOverhead}
+                          </div>
+                          <p className="leading-relaxed text-[var(--qsl-text-secondary)]">
+                            {algo.keyCharacteristics}
+                          </p>
+                        </td>
+                        <td className="px-4 py-4 text-xs leading-relaxed text-[var(--qsl-text-secondary)] w-64">
+                          {algo.quantumThreat}
+                        </td>
+                        <td className="px-4 py-4 text-xs text-[var(--qsl-text-secondary)] w-52">
+                          <ul className="list-disc pl-4 space-y-1">
+                            {algo.typicalApplications.map((app) => (
+                              <li key={app}>{app}</li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td className="px-4 py-4 font-mono text-xs text-[var(--qsl-text-muted)] w-48">
+                          {algo.standardizationStatus}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </GlassCard>
+          )}
         </div>
       )}
 

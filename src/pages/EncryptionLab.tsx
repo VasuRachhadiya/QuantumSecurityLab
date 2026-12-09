@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { Fingerprint, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/common/Badge';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
@@ -57,15 +58,22 @@ export function EncryptionLab() {
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'flex items-center gap-3 rounded-2xl border p-4 text-left transition-all cursor-pointer',
+                'relative flex items-center gap-3 overflow-hidden rounded-2xl border p-4 text-left transition-all cursor-pointer',
                 active
-                  ? 'border-[var(--qsl-cyan)] bg-[var(--qsl-cyan-soft)]/60 qsl-accent-ring'
+                  ? 'border-[var(--qsl-cyan)] qsl-accent-ring'
                   : 'border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)]/80 hover:border-[var(--qsl-border-hover)]'
               )}
             >
+              {active && (
+                <motion.span
+                  layoutId="encryption-lab-tab-bg"
+                  className="absolute inset-0 bg-[var(--qsl-cyan-soft)]/60"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                />
+              )}
               <span
                 className={cn(
-                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
+                  'relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
                   active
                     ? 'border-[var(--qsl-cyan)]/50 bg-[var(--qsl-cyan)] text-[#04101E]'
                     : 'border-[var(--qsl-border)] bg-[var(--qsl-bg-elevated)] text-[var(--qsl-cyan)]'
@@ -73,7 +81,7 @@ export function EncryptionLab() {
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
-              <div>
+              <div className="relative z-10">
                 <div className="font-display text-sm font-bold text-[var(--qsl-text-primary)]">
                   {tab.label}
                 </div>

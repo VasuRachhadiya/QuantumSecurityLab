@@ -46,10 +46,14 @@ describe('Quantum Security Lab UI & Interactive Controls', () => {
     expect(screen.getByRole('button', { name: /Explore the Laboratory/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Start Learning/i })).toBeInTheDocument();
 
-    // Hero Workbench live checks
+    // Hero Workbench live checks + Bloch Sphere tab
     expect(screen.getByText(/QSL \/\/ PROTOCOL BENCH/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Re-Run ML-KEM-768/i }));
     expect(screen.getByText(/DECAP MATCHED/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Qubit Bloch/i }));
+    expect(screen.getByText(/Bloch Sphere Projection/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /H \(Hadamard\)/i }));
 
     // Attack surface toggle switches between Quantum and Classical
     fireEvent.click(screen.getByRole('button', { name: /Classical Attacker/i }));
@@ -91,6 +95,8 @@ describe('Quantum Security Lab UI & Interactive Controls', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Key Management/i }));
     expect(screen.getByText(/Cryptographically Secure Random Key Generator/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Generate Secure Key/i }));
+    expect(screen.getByText(/Sample Byte Shannon Entropy/i)).toBeInTheDocument();
   });
 
   it('executes live ML-KEM-768 handshake and lattice toggle in Post-Quantum Lab', () => {
@@ -111,6 +117,8 @@ describe('Quantum Security Lab UI & Interactive Controls', () => {
     expect(screen.getByText(/Showing 7 of 7 cryptographic primitives/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Hashing' }));
     expect(screen.getByText(/Showing 1 of 7 cryptographic primitives/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Spec Cards/i }));
+    expect(screen.getByText(/NIST FIPS 180-4 \(SHS\)/i)).toBeInTheDocument();
 
     renderWithRouter('/fundamentals');
     expect(
