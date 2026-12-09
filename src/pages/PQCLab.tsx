@@ -26,6 +26,7 @@ import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { GlassCard } from '@/components/common/GlassCard';
 import { SecretField } from '@/components/common/SecretField';
 import { SectionHeading } from '@/components/common/SectionHeading';
+import { LatticeVisualizer } from '@/components/visualizations/LatticeVisualizer';
 import { MLKEMFlowDiagram } from '@/components/visualizations/MLKEMFlowDiagram';
 import {
   decapsulateMlKem,
@@ -54,6 +55,7 @@ export function PQCLab() {
   const [transmittedCiphertext, setTransmittedCiphertext] = useState<Uint8Array | null>(null);
   const [isTampered, setIsTampered] = useState(false);
   const [decapResult, setDecapResult] = useState<MlKemDecapsulationResult | null>(null);
+  const [timingMs, setTimingMs] = useState<{ keygen?: string; encap?: string; decap?: string }>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const spec = ML_KEM_SPECS[variant];
@@ -82,18 +84,22 @@ export function PQCLab() {
     setTransmittedCiphertext(null);
     setIsTampered(false);
     setDecapResult(null);
+    setTimingMs({});
     setErrorMsg(null);
   };
 
   const handleKeyGen = () => {
     try {
       setErrorMsg(null);
+      const t0 = performance.now();
       const kp = generateMlKemKeyPair(variant);
+      const t1 = performance.now();
       setKeyPair(kp);
       setEncapResult(null);
       setTransmittedCiphertext(null);
       setIsTampered(false);
       setDecapResult(null);
+      setTimingMs({ keygen: Math.max(0.1, t1 - t0).toFixed(2) });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'ML-KEM key generation failed.');
     }
@@ -106,11 +112,14 @@ export function PQCLab() {
       if (!keyPair) {
         setKeyPair(kp);
       }
+      const t0 = performance.now();
       const res = encapsulateMlKem(variant, kp.publicKey);
+      const t1 = performance.now();
       setEncapResult(res);
       setTransmittedCiphertext(res.ciphertext);
       setIsTampered(false);
       setDecapResult(null);
+      setTimingMs((prev) => ({ ...prev, encap: Math.max(0.1, t1 - t0).toFixed(2) }));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'ML-KEM encapsulation failed.');
     }
@@ -136,8 +145,11 @@ export function PQCLab() {
         setErrorMsg('Generate keys and encapsulate a shared secret before decapsulating.');
         return;
       }
+      const t0 = performance.now();
       const res = decapsulateMlKem(variant, transmittedCiphertext, keyPair.secretKey);
+      const t1 = performance.now();
       setDecapResult(res);
+      setTimingMs((prev) => ({ ...prev, decap: Math.max(0.1, t1 - t0).toFixed(2) }));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'ML-KEM decapsulation failed.');
     }
@@ -146,14 +158,23 @@ export function PQCLab() {
   const handleRunCompleteHandshake = () => {
     try {
       setErrorMsg(null);
+      const t0 = performance.now();
       const kp = generateMlKemKeyPair(variant);
+      const t1 = performance.now();
       const enc = encapsulateMlKem(variant, kp.publicKey);
+      const t2 = performance.now();
       const dec = decapsulateMlKem(variant, enc.ciphertext, kp.secretKey);
+      const t3 = performance.now();
       setKeyPair(kp);
       setEncapResult(enc);
       setTransmittedCiphertext(enc.ciphertext);
       setIsTampered(false);
       setDecapResult(dec);
+      setTimingMs({
+        keygen: Math.max(0.1, t1 - t0).toFixed(2),
+        encap: Math.max(0.1, t2 - t1).toFixed(2),
+        decap: Math.max(0.1, t3 - t2).toFixed(2),
+      });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'ML-KEM handshake failed.');
     }
@@ -165,6 +186,7 @@ export function PQCLab() {
     setTransmittedCiphertext(null);
     setIsTampered(false);
     setDecapResult(null);
+    setTimingMs({});
     setErrorMsg(null);
   };
 
@@ -214,7 +236,12 @@ export function PQCLab() {
       </section>
 
       {/* Parameter Selector & Pipeline Diagram */}
-      <GlassCard accent="violet" className="space-y-6">
+      <GlassCard
+        accent="violet"
+        cornerMarks
+        techLabel={`KEM // ${variant} · FIPS 203 WORKBENCH`}
+        className="space-y-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Select ML-KEM variant">
             {VARIANTS.map((v) => {
@@ -325,7 +352,7 @@ export function PQCLab() {
           <div className="space-y-3 rounded-2xl border border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--qsl-violet)]">
-                Step 1 · Key Generation
+                Step 1 · Key Generation {timingMs.keygen ? `(${timingMs.keygen} ms)` : ''}
               </span>
               <Badge tone={keyPair ? 'emerald' : 'neutral'}>
                 {keyPair ? 'Generated' : 'Pending'}
@@ -366,7 +393,7 @@ export function PQCLab() {
           <div className="space-y-3 rounded-2xl border border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--qsl-cyan)]">
-                Step 2 · Encapsulation
+                Step 2 · Encapsulation {timingMs.encap ? `(${timingMs.encap} ms)` : ''}
               </span>
               <Badge tone={encapResult ? 'emerald' : 'neutral'}>
                 {encapResult ? 'Encapsulated' : 'Pending'}
@@ -423,7 +450,7 @@ export function PQCLab() {
           <div className="space-y-3 rounded-2xl border border-[var(--qsl-border)] bg-[var(--qsl-bg-surface)] p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--qsl-emerald)]">
-                Step 3 · Decapsulation &amp; Verify
+                Step 3 · Decapsulation {timingMs.decap ? `(${timingMs.decap} ms)` : ''}
               </span>
               <Badge
                 tone={
@@ -500,6 +527,9 @@ export function PQCLab() {
           </p>
         )}
       </GlassCard>
+
+      {/* Geometric MLWE Lattice Visualizer */}
+      <LatticeVisualizer />
 
       {/* Parameter Footprint Visualization */}
       <section className="space-y-5">

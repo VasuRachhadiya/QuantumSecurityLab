@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Bar,
   BarChart,
@@ -54,9 +55,17 @@ function getStatusTone(status: QuantumResilienceStatus): BadgeTone {
 }
 
 export function Comparison() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [resilienceFilter, setResilienceFilter] = useState<ResilienceFilter>('All');
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) {
+      setSearchQuery(qParam);
+    }
+  }, [searchParams]);
 
   const filteredAlgorithms = useMemo<AlgorithmComparisonEntry[]>(() => {
     const q = searchQuery.trim().toLowerCase();

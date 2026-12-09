@@ -5,7 +5,9 @@ import { Button } from '@/components/common/Button';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { GlassCard } from '@/components/common/GlassCard';
 import { SectionHeading } from '@/components/common/SectionHeading';
+import { AttackSurfaceToggle } from '@/components/visualizations/AttackSurfaceToggle';
 import { EncryptionFlowDiagram } from '@/components/visualizations/EncryptionFlowDiagram';
+import { LatticeVisualizer } from '@/components/visualizations/LatticeVisualizer';
 import { PublicPrivateKeyDiagram } from '@/components/visualizations/PublicPrivateKeyDiagram';
 import { QuantumVsClassicalDiagram } from '@/components/visualizations/QuantumVsClassicalDiagram';
 
@@ -19,15 +21,15 @@ export function Fundamentals() {
           Cryptography Fundamentals &amp; The Quantum Shift
         </h1>
         <p className="max-w-3xl text-base leading-relaxed text-[var(--qsl-text-secondary)]">
-          Before stepping into the labs, understand the distinct roles played by symmetric ciphers,
-          asymmetric key pairs, one-way hash functions, Quantum Key Distribution, and standardized
-          Post-Quantum Cryptography.
+          Understand the distinct mathematical roles played by symmetric AEAD ciphers, asymmetric
+          key pairs, one-way cryptographic digests, Quantum Key Distribution, and Post-Quantum
+          Lattice Cryptography.
         </p>
       </section>
 
       {/* Four Fundamental Primitive Pillars */}
       <section className="grid gap-5 md:grid-cols-2">
-        <GlassCard accent="cyan" className="space-y-3">
+        <GlassCard accent="cyan" cornerMarks techLabel="01 // SYMMETRIC AEAD" className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Lock className="h-5 w-5 text-[var(--qsl-cyan)]" aria-hidden="true" />
@@ -40,12 +42,12 @@ export function Fundamentals() {
             decryption. Authenticated Encryption with Associated Data (AEAD) binds ciphertext with
             an authentication tag so tampering fails verification.
           </p>
-          <p className="text-xs text-[var(--qsl-text-muted)]">
-            Requirement: Never reuse an Initialization Vector (IV) under the same AES-GCM key.
+          <p className="font-mono text-xs text-[var(--qsl-text-muted)]">
+            Rule: Never reuse a 96-bit IV under the same AES-GCM key.
           </p>
         </GlassCard>
 
-        <GlassCard accent="amber" className="space-y-3">
+        <GlassCard accent="amber" cornerMarks techLabel="02 // ASYMMETRIC CRYPTO" className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <KeyRound className="h-5 w-5 text-[var(--qsl-amber)]" aria-hidden="true" />
@@ -58,12 +60,12 @@ export function Fundamentals() {
             schemes rely on factoring (RSA) or elliptic-curve discrete logs (ECDH, ECDSA)—which
             future fault-tolerant quantum computers running Shor&apos;s algorithm could break.
           </p>
-          <p className="text-xs text-[var(--qsl-text-muted)]">
+          <p className="font-mono text-xs text-[var(--qsl-text-muted)]">
             Role: Key agreement, key wrapping, and digital signatures—not bulk data streaming.
           </p>
         </GlassCard>
 
-        <GlassCard className="space-y-3">
+        <GlassCard cornerMarks techLabel="03 // ONE-WAY HASHING" className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Fingerprint className="h-5 w-5 text-[var(--qsl-text-secondary)]" aria-hidden="true" />
@@ -76,12 +78,12 @@ export function Fundamentals() {
             has no decryption inverse—small input edits cause an avalanche change across ~50% of
             output bits.
           </p>
-          <p className="text-xs text-[var(--qsl-text-muted)]">
+          <p className="font-mono text-xs text-[var(--qsl-text-muted)]">
             Role: Data integrity checks, key derivation (HKDF), and signature digests.
           </p>
         </GlassCard>
 
-        <GlassCard accent="violet" className="space-y-3">
+        <GlassCard accent="violet" cornerMarks techLabel="04 // QUANTUM-ERA DEFENSE" className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Shield className="h-5 w-5 text-[var(--qsl-violet)]" aria-hidden="true" />
@@ -94,12 +96,14 @@ export function Fundamentals() {
             measurable quantum errors. <strong>PQC</strong> (like NIST FIPS 203 ML-KEM) uses
             classical lattice and hash math deployable in everyday software today.
           </p>
-          <p className="text-xs text-[var(--qsl-text-muted)]">
-            Both still rely on symmetric ciphers (AES-256) and authenticated channels in complete
-            systems.
+          <p className="font-mono text-xs text-[var(--qsl-text-muted)]">
+            Both pair with symmetric ciphers (AES-256-GCM) for high-speed authenticated bulk traffic.
           </p>
         </GlassCard>
       </section>
+
+      {/* Interactive Threat Toggle */}
+      <AttackSurfaceToggle />
 
       {/* Interactive Diagram 1: Encryption Flow */}
       <section className="space-y-6">
@@ -108,7 +112,7 @@ export function Fundamentals() {
           title="Authenticated Encryption & Decryption Pipeline"
           subtitle="Click through each stage of AES-256-GCM to inspect how plaintext, keys, unique IVs, and authentication tags interact."
         />
-        <GlassCard>
+        <GlassCard cornerMarks>
           <EncryptionFlowDiagram />
         </GlassCard>
       </section>
@@ -121,20 +125,21 @@ export function Fundamentals() {
           title="Public-Key & Private-Key Operations"
           subtitle="Toggle between confidentiality (encryption/KEM) and authenticity (digital signatures) to see which key each party uses."
         />
-        <GlassCard>
+        <GlassCard cornerMarks>
           <PublicPrivateKeyDiagram />
         </GlassCard>
       </section>
 
-      {/* Interactive Diagram 3: Classical vs Quantum Computing */}
+      {/* Interactive Diagram 3: Classical vs Quantum Computing & Lattices */}
       <section className="space-y-6">
         <SectionHeading
           eyebrow="Diagram 03"
           eyebrowTone="amber"
-          title="Classical Bits vs Quantum Qubits & Threat Landscape"
-          subtitle="Why Shor’s algorithm targets factoring and discrete logs while Grover’s algorithm halves effective brute-force exponent security."
+          title="Classical Bits vs Quantum Qubits & Lattice Resistance"
+          subtitle="Why Shor’s algorithm targets cyclic group periodicity while Module-Lattice problems add secret error noise."
         />
         <QuantumVsClassicalDiagram />
+        <LatticeVisualizer />
 
         <DisclaimerBanner tone="warning" title="Important Nuance on Quantum Threats">
           Quantum computing does not break all cryptography equally. Symmetric primitives like

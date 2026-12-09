@@ -35,6 +35,7 @@ export function AesPanel() {
   const [ivInput, setIvInput] = useState('');
   const [decryptedOutput, setDecryptedOutput] = useState('');
   const [isDecryptVerified, setIsDecryptVerified] = useState(false);
+  const [execTimeMs, setExecTimeMs] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -86,7 +87,10 @@ export function AesPanel() {
         setAesKey(activeKey);
         setCustomDecryptKey(keyFormat === 'base64' ? activeKey.keyBase64 : activeKey.keyHex);
       }
+      const t0 = performance.now();
       const res = await encryptAes256Gcm(plaintext, activeKey.keyBytes, usedIvsRef.current);
+      const t1 = performance.now();
+      setExecTimeMs(Math.max(0.1, t1 - t0).toFixed(2));
       setEncryptResult(res);
       setCiphertextInput(res.ciphertextBase64);
       setIvInput(res.ivBase64);
@@ -165,7 +169,12 @@ export function AesPanel() {
 
   return (
     <div className="space-y-6">
-      <GlassCard accent="cyan" className="space-y-6">
+      <GlassCard
+        accent="cyan"
+        cornerMarks
+        techLabel="CIPHER // AES-256-GCM · WEBCrypto SUBTLE"
+        className="space-y-6"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -277,6 +286,36 @@ export function AesPanel() {
 
             {encryptResult && (
               <div className="space-y-3 pt-2">
+                {/* Packet Anatomy Bar */}
+                <div className="rounded-xl border border-[var(--qsl-border)] bg-[var(--qsl-bg-code)] p-3 space-y-2">
+                  <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[var(--qsl-text-muted)]">
+                    <span>AEAD Wire Frame Anatomy</span>
+                    {execTimeMs && <span className="text-[var(--qsl-cyan)]">{execTimeMs} ms</span>}
+                  </div>
+                  <div className="flex h-6 overflow-hidden rounded-lg border border-[var(--qsl-border)] font-mono text-[10px] font-semibold">
+                    <div
+                      className="flex items-center justify-center bg-[var(--qsl-cyan)]/25 px-2 text-[var(--qsl-cyan)] border-r border-[var(--qsl-border)]"
+                      style={{ width: '24%' }}
+                      title="96-bit Initialization Vector"
+                    >
+                      IV 12B
+                    </div>
+                    <div
+                      className="flex flex-1 items-center justify-center bg-[var(--qsl-violet)]/20 px-2 text-[var(--qsl-text-primary)] border-r border-[var(--qsl-border)]"
+                      title="AES-CTR Encrypted Payload"
+                    >
+                      Cipher {Math.max(0, encryptResult.ciphertextByteLength - 16)}B
+                    </div>
+                    <div
+                      className="flex items-center justify-center bg-[var(--qsl-emerald)]/25 px-2 text-[var(--qsl-emerald)]"
+                      style={{ width: '28%' }}
+                      title="128-bit GHASH Authentication Tag"
+                    >
+                      Tag 16B
+                    </div>
+                  </div>
+                </div>
+
                 <CodeBlock
                   label="Unique 96-bit IV (Base64)"
                   value={encryptResult.ivBase64}

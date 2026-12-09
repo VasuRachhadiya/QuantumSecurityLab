@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -26,10 +26,23 @@ const TRACK_FILTERS: Array<'All' | LessonTrack> = [
 ];
 
 export function LearningCenter() {
-  const [selectedId, setSelectedId] = useState<string>(LEARNING_MODULES[0]!.id);
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    const requested = searchParams.get('module');
+    return LEARNING_MODULES.some((m) => m.id === requested)
+      ? (requested as string)
+      : LEARNING_MODULES[0]!.id;
+  });
   const [trackFilter, setTrackFilter] = useState<'All' | LessonTrack>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const requested = searchParams.get('module');
+    if (requested && LEARNING_MODULES.some((m) => m.id === requested)) {
+      setSelectedId(requested);
+    }
+  }, [searchParams]);
 
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

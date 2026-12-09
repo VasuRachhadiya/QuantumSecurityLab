@@ -42,7 +42,12 @@ export function ShaPanel() {
 
   return (
     <div className="space-y-6">
-      <GlassCard accent="cyan" className="space-y-6">
+      <GlassCard
+        accent="cyan"
+        cornerMarks
+        techLabel="DIGEST // SHA-256 · NIST FIPS 180-4"
+        className="space-y-6"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -118,12 +123,37 @@ export function ShaPanel() {
               meta={hashB ? `${hashB.inputByteLength} B in -> ${hashB.bitLength}-bit out` : undefined}
             />
 
-            {avalanche && (
-              <div className="rounded-xl border border-[var(--qsl-violet)]/35 bg-[var(--qsl-violet-soft)]/35 p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--qsl-violet)]">
-                  <Fingerprint className="h-4 w-4" aria-hidden="true" />
-                  <span>Avalanche Diff Statistics</span>
+            {avalanche && hashA && hashB && (
+              <div className="rounded-xl border border-[var(--qsl-violet)]/35 bg-[var(--qsl-violet-soft)]/25 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--qsl-violet)]">
+                  <div className="flex items-center gap-2">
+                    <Fingerprint className="h-4 w-4" aria-hidden="true" />
+                    <span>Avalanche Nibble Matrix (64 Hex Nibbles)</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-[var(--qsl-text-muted)]">
+                    Highlighted = Changed
+                  </span>
                 </div>
+
+                <div className="grid grid-cols-8 sm:grid-cols-16 gap-1 rounded-lg border border-[var(--qsl-border)] bg-[var(--qsl-bg-deep)] p-2 font-mono text-[11px]">
+                  {hashB.hex.split('').map((char, idx) => {
+                    const changed = hashA.hex[idx] !== char;
+                    return (
+                      <span
+                        key={idx}
+                        className={`flex h-5 items-center justify-center rounded ${
+                          changed
+                            ? 'bg-[var(--qsl-cyan-soft)] text-[var(--qsl-cyan)] font-bold'
+                            : 'text-[var(--qsl-text-muted)] opacity-50'
+                        }`}
+                        title={`Nibble #${idx + 1}: A=${hashA.hex[idx]} vs B=${char}`}
+                      >
+                        {char}
+                      </span>
+                    );
+                  })}
+                </div>
+
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <div className="text-[var(--qsl-text-muted)]">Differing Bits</div>

@@ -37,30 +37,54 @@ function renderWithRouter(initialPath: string) {
 }
 
 describe('Quantum Security Lab UI & Interactive Controls', () => {
-  it('renders Home hero heading, primary buttons, and responsive navigation', () => {
+  it('renders Home hero, live protocol workbench, threat toggle, and command palette', () => {
     renderWithRouter('/');
     expect(
-      screen.getByText(/SECURING THE DIGITAL WORLD BEYOND CLASSICAL COMPUTING/i)
+      screen.getByText(/SECURING THE DIGITAL WORLD/i)
     ).toBeInTheDocument();
+    expect(screen.getByText(/BEYOND CLASSICAL COMPUTING/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Explore the Laboratory/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Start Learning/i })).toBeInTheDocument();
 
+    // Hero Workbench live checks
+    expect(screen.getByText(/QSL \/\/ PROTOCOL BENCH/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Re-Run ML-KEM-768/i }));
+    expect(screen.getByText(/DECAP MATCHED/i)).toBeInTheDocument();
+
+    // Attack surface toggle switches between Quantum and Classical
+    fireEvent.click(screen.getByRole('button', { name: /Classical Attacker/i }));
+    expect(screen.getByText(/Secure \(~112-bit classical\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Quantum \(Shor \+ Grover\)/i }));
+    expect(screen.getAllByText(/Broken \(Polynomial Time\)/i).length).toBeGreaterThanOrEqual(2);
+
+    // Command palette dialog opens
+    fireEvent.click(
+      screen.getByRole('button', { name: /Open quick navigation command palette/i })
+    );
+    expect(screen.getByRole('dialog', { name: /Quick Laboratory Navigation/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'ESC' }));
+
+    // Mobile drawer toggle
     const mobileToggle = screen.getByRole('button', { name: /Open navigation menu/i });
     fireEvent.click(mobileToggle);
     expect(screen.getByRole('navigation', { name: /Mobile Navigation/i })).toBeInTheDocument();
   });
 
-  it('switches tabs and runs AES-256-GCM encryption inside Encryption Playground', async () => {
+  it('switches tabs and renders AES-256-GCM frame anatomy and SHA-256 nibble matrix', async () => {
     renderWithRouter('/encryption-lab');
     expect(screen.getByText(/AES-256-GCM Interactive Encryption/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Encrypt with Unique IV/i }));
     await waitFor(() => {
+      expect(screen.getByText(/AEAD Wire Frame Anatomy/i)).toBeInTheDocument();
       expect(screen.getByText(/Unique 96-bit IV \(Base64\)/i)).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('tab', { name: /SHA-256/i }));
     expect(screen.getByText(/SHA-256 Hash Generator/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Avalanche Nibble Matrix/i)).toBeInTheDocument();
+    });
 
     fireEvent.click(screen.getByRole('tab', { name: /RSA-OAEP/i }));
     expect(screen.getByText(/RSA-OAEP Public \/ Private Key/i)).toBeInTheDocument();
@@ -69,10 +93,13 @@ describe('Quantum Security Lab UI & Interactive Controls', () => {
     expect(screen.getByText(/Cryptographically Secure Random Key Generator/i)).toBeInTheDocument();
   });
 
-  it('executes live ML-KEM-768 handshake and tamper verification in Post-Quantum Lab', () => {
+  it('executes live ML-KEM-768 handshake and lattice toggle in Post-Quantum Lab', () => {
     renderWithRouter('/pqc-lab');
     fireEvent.click(screen.getByRole('button', { name: /Run Full Handshake/i }));
     expect(screen.getByText(/VERIFIED: Shared Secrets Match \(256-bit\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Noise Error e: VISIBLE/i }));
+    expect(screen.getByRole('button', { name: /Show Secret Noise e/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Simulate 1-Byte Ciphertext Tampering/i }));
     fireEvent.click(screen.getByRole('button', { name: /Decapsulate Ciphertext/i }));
@@ -116,6 +143,6 @@ describe('Quantum Security Lab UI & Interactive Controls', () => {
     expect(eveSwitch).toHaveAttribute('aria-checked', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: /Finish Run/i }));
-    expect(screen.getByText(/Photon Progress: 16 \/ 16/i)).toBeInTheDocument();
+    expect(screen.getByText(/Photon: 16\/16/i)).toBeInTheDocument();
   });
 });
